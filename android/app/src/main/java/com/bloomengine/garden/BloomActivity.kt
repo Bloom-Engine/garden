@@ -26,6 +26,8 @@ class BloomActivity : Activity() {
     private lateinit var surfaceView: SurfaceView
     private var nativeThread: Thread? = null
     private var surfaceReady = false
+    // The device check refused this device: the game never started (onCreate).
+    private var refused = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +46,13 @@ class BloomActivity : Activity() {
 
         // Load the native library (compiled game + bloom engine)
         System.loadLibrary("bloom_garden")
+
+        // A device Bloom cannot run on gets a screen that says so instead of the game
+        // (BloomDeviceCheck); nothing below runs then.
+        if (!BloomDeviceCheck.mayStart(this)) {
+            refused = true
+            return
+        }
 
         surfaceView = SurfaceView(this)
         setContentView(surfaceView)
@@ -99,7 +108,7 @@ class BloomActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        BloomGameBridge.nativeOnDestroy()
+        if (!refused) BloomGameBridge.nativeOnDestroy()
     }
 
     /**
